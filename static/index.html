@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Dockerfile Explainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen p-6 md:p-10 font-sans">
+    <div class="max-w-4xl mx-auto">
+        <div class="mb-10">
+            <h1 class="text-5xl font-black mb-3">
+                <span class="text-blue-500">Dockerfile</span> <span class="text-white">Explainer</span>
+            </h1>
+            <p class="text-slate-400 text-lg">GPU-accelerated analysis running on Rust &amp; DigitalOcean.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 gap-5">
+            <div>
+                <label for="input" class="block text-sm font-medium text-slate-400 mb-2">Paste your Dockerfile</label>
+                <textarea id="input" class="w-full h-64 bg-slate-900 border border-slate-700 p-4 rounded-xl font-mono text-sm text-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-y transition-colors" placeholder="FROM node:20-alpine&#10;WORKDIR /app&#10;COPY package*.json ./&#10;RUN npm install&#10;COPY . .&#10;EXPOSE 3000&#10;CMD [&quot;node&quot;, &quot;index.js&quot;]"></textarea>
+            </div>
+            <button onclick="run()" id="btn" class="bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:cursor-not-allowed py-4 rounded-xl font-bold text-lg transition-all">
+                Analyze on GPU
+            </button>
+            <div id="res" class="hidden bg-slate-900/80 p-6 rounded-xl border border-slate-700 leading-relaxed text-slate-200 overflow-x-auto" style="word-wrap: break-word; overflow-wrap: break-word; white-space: pre-wrap;"></div>
+        </div>
+
+        <footer class="mt-12 text-center text-slate-600 text-sm">
+            Powered by TinyLlama 1.1B &middot; Candle &middot; NVIDIA H100
+        </footer>
+    </div>
+
+    <script>
+        async function run() {
+            const btn = document.getElementById('btn');
+            const res = document.getElementById('res');
+            btn.innerHTML = '<span class="loader"></span> Processing...';
+            btn.disabled = true;
+            res.classList.add('hidden');
+            
+            try {
+                const r = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ dockerfile_content: document.getElementById('input').value })
+                });
+                const d = await r.json();
+                res.innerText = d.analysis;
+                res.classList.remove('hidden');
+            } catch(e) {
+                alert("Error connecting to GPU service");
+            } finally {
+                btn.innerHTML = "Analyze on GPU";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
